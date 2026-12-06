@@ -1,0 +1,15 @@
+{
+  "name": "parakh",
+  "version": "0.1.0",
+  "description": "An agent that hires other agents for small jobs from a capped Altana wallet on Celo, and verifies every paid delivery before it pays again.",
+  "type": "module",
+  "scripts": {
+    "setup": "node src/setup.js",
+    "start": "node src/index.js",
+    "revoke": "node src/revoke.js"
+  },
+  "dependencies": {
+    "@altananetwork/sdk": "^1.1.0",
+    "viem": "^2.45.0"
+  }
+}
