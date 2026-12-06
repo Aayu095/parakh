@@ -1,0 +1,10 @@
+[
+  {
+    "seller": "example-service-on-buy",
+    "title": "Look up the current CELO price in USD",
+    "url": "https://example.com/paid-endpoint",
+    "priceUsdt": 0.01,
+    "expectIncludes": "CELO",
+    "minLength": 20
+  }
+]
