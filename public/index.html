@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Parakh — the delivery ledger</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #0d1117; color: #e6edf3; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 34px; margin: 0 0 6px; }
+  .sub { color: #9da7b1; margin: 0 0 28px; line-height: 1.5; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 28px; }
+  .card { background: #161b22; border: 1px solid #2b333c; border-radius: 12px; padding: 16px; }
+  .card .n { font-size: 26px; font-weight: 700; }
+  .card .l { color: #9da7b1; font-size: 13px; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #2b333c; vertical-align: top; }
+  th { color: #9da7b1; font-weight: 600; }
+  .ok { color: #3fb950; } .bad { color: #f85149; }
+  .mono { font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; }
+  .empty { color: #9da7b1; padding: 18px 0; }
+  footer { color: #9da7b1; font-size: 13px; margin-top: 32px; line-height: 1.6; }
+  a { color: #58a6ff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Parakh</h1>
+  <p class="sub">An agent that hires other agents for small jobs, pays per job from a capped
+  Altana wallet on Celo — and checks every paid delivery. A failed or junk delivery is never
+  paid for twice: the owner is alerted, and the failure stays on the seller's record below.</p>
+
+  <div class="cards" id="cards"></div>
+
+  <table>
+    <thead><tr><th>When</th><th>Seller</th><th>Job</th><th>Paid (USD₮)</th><th>Verdict</th><th>Transaction</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="empty" id="empty" hidden>No hires yet. The first paid jobs will appear here.</p>
+
+  <footer>
+    Wallet: <span class="mono">0x57501334A0ffc03FC818C8b4D4c12aF45EF81F96</span> (Altana, Celo mainnet) ·
+    Session: 0.10 USD₮ per day, per-job cap 0.02 USD₮, 24-hour expiry, revocable by the owner in one transaction.<br />
+    Code: <a href="https://github.com/Aayu095/parakh">github.com/Aayu095/parakh</a>
+  </footer>
+</main>
+<script>
+  fetch("../ledger.json").then(r => r.json()).then(ledger => {
+    const t = { hires: 0, delivered: 0, failures: 0, spent: 0, saved: 0 };
+    for (const e of ledger.entries) {
+      t.hires++; t.spent += e.amountUsdt || 0;
+      if (e.verdict === "delivered") t.delivered++;
+      if (e.verdict === "failed" || e.verdict === "junk") { t.failures++; t.saved += e.amountUsdt || 0; }
+    }
+    const cards = [
+      [t.hires, "hires made"],
+      [t.delivered, "delivered"],
+      [t.failures, "failures caught"],
+      [t.spent.toFixed(3), "USD₮ spent"],
+      [t.saved.toFixed(3), "USD₮ saved by not re-paying"],
+    ];
+    document.getElementById("cards").innerHTML =
+      cards.map(([n, l]) => `<div class="card"><div class="n">${n}</div><div class="l">${l}</div></div>`).join("");
+    const rows = document.getElementById("rows");
+    document.getElementById("empty").hidden = ledger.entries.length > 0;
+    rows.innerHTML = ledger.entries.slice().reverse().map(e => `
+      <tr>
+        <td class="mono">${(e.at || "").slice(0, 10)}</td>
+        <td>${e.seller}</td><td>${e.job}</td><td>${e.amountUsdt}</td>
+        <td class="${e.verdict === "delivered" ? "ok" : "bad"}">${e.verdict} — ${e.reason || ""}</td>
+        <td class="mono">${e.txHash ? `<a href="https://celoscan.io/tx/${e.txHash}">${e.txHash.slice(0, 14)}…</a>` : "—"}</td>
+      </tr>`).join("");
+  });
+</script>
+</body>
+</html>
